@@ -31,6 +31,8 @@
 #define TKL_WIFI_COUNTRY_STR_LEN      3U
 #define TKL_WIFI_MAC_STR_LEN          13U
 #define TKL_WIFI_AP_ENTRY_SIZE        ((UINT_T)sizeof(AP_IF_S))
+#define TKL_WIFI_RSSI_SAMPLE_CNT      5U
+#define TKL_WIFI_RSSI_SAMPLE_INTERVAL_MS 10U
 
 /* ---------------------------------------------------------------------------
  * Type definitions
@@ -2083,6 +2085,12 @@ OPERATE_RET tkl_wifi_station_get_conn_ap_rssi(SCHAR_T *rssi)
 {
     wifi_link_status_t link_status;
     bk_err_t bk_ret = BK_OK;
+    INT_T tmp_rssi = 0;
+    INT_T sum_rssi = 0;
+    INT_T max_rssi = -128;
+    INT_T min_rssi = 127;
+    INT_T error_cnt = 0;
+    INT_T i = 0;
 
     if (rssi == NULL) {
         return OPRT_INVALID_PARM;
@@ -2092,18 +2100,52 @@ OPERATE_RET tkl_wifi_station_get_conn_ap_rssi(SCHAR_T *rssi)
         return OPRT_RESOURCE_NOT_READY;
     }
 
-    memset(&link_status, 0, sizeof(link_status));
-    bk_ret = bk_wifi_sta_get_link_status(&link_status);
-    if (bk_ret != BK_OK) {
-        return __wifi_map_ret(bk_ret, OPRT_OS_ADAPTER_RSSI_GET_FAILED);
+    /*
+     * Sample several times, drop the max/min and average the rest, then
+     * normalize to [-100, -1] as the Tuya upper layer expects. This keeps
+     * the T9 behavior aligned with the T5 platform.
+     */
+    for (i = 0; i < (INT_T)TKL_WIFI_RSSI_SAMPLE_CNT; i++) {
+        memset(&link_status, 0, sizeof(link_status));
+        bk_ret = bk_wifi_sta_get_link_status(&link_status);
+        if ((bk_ret == BK_OK) &&
+            ((link_status.state == WIFI_LINKSTATE_STA_CONNECTED) ||
+             (link_status.state == WIFI_LINKSTATE_STA_GOT_IP))) {
+            tmp_rssi = link_status.rssi;
+            if (tmp_rssi > max_rssi) {
+                max_rssi = tmp_rssi;
+            }
+            if (tmp_rssi < min_rssi) {
+                min_rssi = tmp_rssi;
+            }
+            sum_rssi += tmp_rssi;
+        } else {
+            error_cnt++;
+        }
+
+        if ((i + 1) < (INT_T)TKL_WIFI_RSSI_SAMPLE_CNT) {
+            tkl_system_sleep(TKL_WIFI_RSSI_SAMPLE_INTERVAL_MS);
+        }
     }
 
-    if ((link_status.state != WIFI_LINKSTATE_STA_CONNECTED) &&
-        (link_status.state != WIFI_LINKSTATE_STA_GOT_IP)) {
-        return OPRT_RESOURCE_NOT_READY;
+    if (error_cnt > 0) {
+        bk_printf("get rssi fail: error_cnt=%d/%d, last_ret=%d, last_state=%d\r\n",
+                  (int)error_cnt, (int)TKL_WIFI_RSSI_SAMPLE_CNT,
+                  (int)bk_ret, (int)link_status.state);
+        *rssi = 0;
+        return OPRT_COM_ERROR;
     }
 
-    *rssi = (SCHAR_T)link_status.rssi;
+    *rssi = (SCHAR_T)((sum_rssi - min_rssi - max_rssi) /
+                      (INT_T)(TKL_WIFI_RSSI_SAMPLE_CNT - 2U));
+
+    if (*rssi > -1) {
+        *rssi = -1;
+    }
+    if (*rssi < -100) {
+        *rssi = -100;
+    }
+
     return OPRT_OK;
 }
 
