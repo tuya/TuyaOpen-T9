@@ -169,12 +169,12 @@ VOID_T tkl_system_reset(VOID_T)
  */
 INT_T tkl_system_get_free_heap_size(VOID_T)
 {
-    return (INT_T)xPortGetFreeHeapSize();
+    return (INT_T)(xPortGetFreeHeapSize() + rtos_get_hsram_free_heap_size());
 }
 
 INT_T tkl_system_get_minimum_heap_size(VOID_T)
 {
-    return (INT_T)xPortGetMinimumEverFreeHeapSize();
+    return (INT_T)(xPortGetMinimumEverFreeHeapSize() + rtos_get_hsram_minimum_free_heap_size());
 }
 
 
