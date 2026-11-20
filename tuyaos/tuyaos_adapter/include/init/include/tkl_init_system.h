@@ -102,6 +102,10 @@ typedef struct {
     OPERATE_RET         (*queue_post)               (CONST TKL_QUEUE_HANDLE queue, VOID_T *data, CONST UINT_T timeout);
     OPERATE_RET         (*queue_fetch)              (CONST TKL_QUEUE_HANDLE queue, VOID_T *msg, CONST UINT_T timeout);
     OPERATE_RET         (*get_hw_unique_id)         (UINT8_T *id, UINT8_T *len);
+#if defined(ENABLE_EXT_RAM) && (ENABLE_EXT_RAM==1)
+    OPERATE_RET         (*queue_init_psram)         (TKL_QUEUE_HANDLE *queue, CONST INT_T msgsize, CONST INT_T msgcount);
+#endif
+
 } TKL_OS_T;
 
 extern CONST TKL_OS_T TKL_OS;
