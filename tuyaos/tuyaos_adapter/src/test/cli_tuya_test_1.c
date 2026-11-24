@@ -111,6 +111,9 @@ static const struct cli_command tuya_cli_commands[] = {
     {"xpwm",    "pwm test",          cli_pwm_cmd},
     {"xgpio",   "gpio test",        cli_gpio_cmd},
     {"xwifi",   "wifi test",        cli_wifi_cmd},
+#if !CONFIG_IPERF_TEST
+    {"iperf",   "iperf test",       cli_iperf_cmd},
+#endif
     {"xsd",     "sd card test",     cli_sdcard_test_cmd},
     {"xota",    "ota sd ug test",   cli_ota_test_cmd},
     // {"xsecurity", "tkl security selftest", cli_tuya_security_cmd},

@@ -363,7 +363,7 @@ else()
             # src/test/test_media/test_media_h264.c
             # src/test/test_media/test_media_lcd.c
             # src/test/test_eth.c
-            # src/test/test_iperf.c
+            src/test/test_iperf.c
             # src/test/test_mem.c
             # src/test/test_dwt.c
             src/test/test_wifi.c
@@ -400,6 +400,10 @@ else()
             src/test/cli_tuya_test_1.c
             src/test/test_i2c.c
         )
+
+        if (NOT CONFIG_DEMOS_IPERF)
+            list(APPEND srcs ../../t9_os/ap/components/demos/net/iperf/iperf.c)
+        endif()
     endif() # CONFIG_TUYA_TEST_CLI
 
 endif()
