@@ -581,10 +581,86 @@ OPERATE_RET tkl_pwm_polarity_set(TUYA_PWM_NUM_E ch_id, TUYA_PWM_POLARITY_E polar
 
 OPERATE_RET tkl_pwm_info_set(TUYA_PWM_NUM_E ch_id, CONST TUYA_PWM_BASE_CFG_T *info)
 {
+    pwm_chan_t ch;
+    OPERATE_RET op;
+    UINT32_T psc = 0;
+    UINT32_T period = 0;
+    UINT32_T high_ticks = 0;
+    pwm_period_duty_config_t pd;
+    bk_err_t bk_ret;
+
     if (info == NULL) {
         return OPRT_INVALID_PARM;
     }
-    return tkl_pwm_init(ch_id, info);
+
+    op = __tkl_pwm_ch_check(ch_id);
+    if (op != OPRT_OK) {
+        return op;
+    }
+
+    /*
+     * If the channel has not been initialized yet, keep the old behavior and
+     * initialize it (the caller is expected to start it afterwards).
+     */
+    if (!s_pwm_ctx[ch_id].inited || s_pwm_ctx[ch_id].capture_mode) {
+        return tkl_pwm_init(ch_id, info);
+    }
+
+    if (info->cycle == 0) {
+        return OPRT_INVALID_PARM;
+    }
+
+    op = __tkl_pwm_calc_psc_period(info->frequency, &psc, &period);
+    if (op != OPRT_OK) {
+        return op;
+    }
+
+    op = __tkl_pwm_ratio_to_ticks(info->duty, info->cycle, period, &high_ticks);
+    if (op != OPRT_OK) {
+        return op;
+    }
+
+    /*
+     * A non-zero duty that rounds to zero ticks would leave the pin silent.
+     * Force one tick so "duty set" always produces an edge.
+     */
+    if (info->duty && high_ticks == 0) {
+        high_ticks = 1;
+    }
+
+    ch = (pwm_chan_t)ch_id;
+    (void)memset(&pd, 0, sizeof(pd));
+    pd.period_cycle = period;
+    pd.duty_cycle = high_ticks;
+    pd.duty2_cycle = 0;
+    pd.duty3_cycle = 0;
+    pd.psc = psc;
+
+    /*
+     * Update period/duty in place.  Do NOT go through tkl_pwm_init() here:
+     * that path stops/deinits an already initialized channel and leaves it
+     * stopped (running = 0), so a caller doing init -> start -> info_set
+     * would see no waveform during the following observation window.
+     */
+    bk_ret = bk_pwm_set_period_duty(ch, &pd);
+    op = __tkl_pwm_map_bk_err(bk_ret);
+    if (op != OPRT_OK) {
+        return op;
+    }
+
+    op = __tkl_pwm_apply_polarity(ch, info->polarity);
+    if (op != OPRT_OK) {
+        return op;
+    }
+
+    (void)memcpy(&s_pwm_ctx[ch_id].cfg, info, sizeof(TUYA_PWM_BASE_CFG_T));
+    s_pwm_ctx[ch_id].psc = psc;
+    s_pwm_ctx[ch_id].period_cycle = period;
+
+    /* running is intentionally preserved: a running channel keeps running
+     * with the new period/duty; a stopped channel stays stopped. */
+
+    return OPRT_OK;
 }
 
 OPERATE_RET tkl_pwm_info_get(TUYA_PWM_NUM_E ch_id, TUYA_PWM_BASE_CFG_T *info)

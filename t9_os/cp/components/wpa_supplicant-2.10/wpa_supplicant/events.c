@@ -1446,9 +1446,8 @@ static bool wpa_scan_res_ok(struct wpa_supplicant *wpa_s, struct wpa_ssid *ssid,
 	ie = wpa_bss_get_ie(bss, WLAN_EID_COUNTRY);
 	if (ie && ie[1] >= 2) {
 		if (!regd_chan_available(bss->freq, (char *)(ie + 2))) {
-			if (debug_print)
-				WPA_LOGW("   skip - regulatory forbidden (country=%.2s freq=%d)\r\n",
-					 ie + 2, bss->freq);
+			WPA_LOGW("   skip - regulatory forbidden (country=%.2s freq=%d)\r\n",
+				 ie + 2, bss->freq);
 			return false;
 		}
 	}
@@ -5559,6 +5558,15 @@ void wpa_supplicant_event_sta(void *ctx, enum wpa_event_type event,
 
 		wpa_supplicant_event_assoc(wpa_s, data);
 		wpa_s->assoc_status_code = WLAN_STATUS_SUCCESS;
+#ifdef CONFIG_SAE
+		/*
+		 * PMKSA caching attempt succeeded (possibly after an internal 53
+		 * fallback). Clear the flag so later genuine disconnects, including
+		 * AP-sent reason 1 which is reported as locally generated, are still
+		 * notified to the host.
+		 */
+		wpa_s->sme.sae_pmksa_caching = 0;
+#endif
 		if (data &&
 		    (data->assoc_info.authorized ||
 		     (!(wpa_s->drv_flags & WPA_DRIVER_FLAGS_SME) &&

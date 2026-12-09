@@ -69,6 +69,9 @@ CONST TKL_OS_T TKL_OS  = {
     .sem_post               = tkl_semaphore_post,
     //! queue
     .queue_init             = tkl_queue_create_init,
+#if defined(ENABLE_EXT_RAM) && (ENABLE_EXT_RAM==1)
+    .queue_init_psram       = tkl_queue_create_init_in_psram,
+#endif
     .queue_free             = tkl_queue_free,
     .queue_post             = tkl_queue_post,
     .queue_fetch            = tkl_queue_fetch,

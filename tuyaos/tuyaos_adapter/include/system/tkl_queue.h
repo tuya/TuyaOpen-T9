@@ -33,6 +33,20 @@ typedef VOID_T* TKL_QUEUE_HANDLE;
 OPERATE_RET tkl_queue_create_init(TKL_QUEUE_HANDLE *queue, INT_T msgsize, INT_T msgcount);
 
 /**
+ * @brief Create message queue in psram
+ *
+ * @param[in] msgsize message size
+ * @param[in] msgcount message number
+ * @param[out] queue the queue handle created
+ *
+ * @note The queue control block and message storage are allocated in psram as
+ *       one block. The queue must be released by tkl_queue_free().
+ *
+ * @return OPRT_OK on success. Others on error, please refer to tuya_error_code.h
+ */
+OPERATE_RET tkl_queue_create_init_in_psram(TKL_QUEUE_HANDLE *queue, INT_T msgsize, INT_T msgcount);
+
+/**
  * @brief post a message to the message queue
  *
  * @param[in] queue the handle of the queue

@@ -482,6 +482,24 @@ static OPERATE_RET test_pwm_param(uint32_t ch)
     ret = tkl_pwm_polarity_set((TUYA_PWM_NUM_E)ch, (TUYA_PWM_POLARITY_E)0xFF);
     test_pwm_stat_add(&st, "TC028 pol_set(invalid)", (ret != OPRT_OK), false, ret);
 
+    /* info_set must update period/duty in place and keep the started channel
+     * running; the old tkl_pwm_info_set() re-inited and left it stopped. */
+    bad = base;
+    bad.duty = 3000U;
+    bad.frequency = 2000U;
+    ret = tkl_pwm_info_set((TUYA_PWM_NUM_E)ch, &bad);
+    test_pwm_stat_add(&st, "TC028A info_set(after_start)", (ret == OPRT_OK), false, ret);
+
+    (void)os_memset(&got, 0, sizeof(got));
+    ret = tkl_pwm_info_get((TUYA_PWM_NUM_E)ch, &got);
+    test_pwm_stat_add(&st, "TC028B info_get(after_info_set)",
+                      (ret == OPRT_OK) && (got.duty == bad.duty) &&
+                      (got.frequency == bad.frequency) && (got.cycle == bad.cycle),
+                      false, ret);
+
+    ret = tkl_pwm_info_set((TUYA_PWM_NUM_E)ch, NULL);
+    test_pwm_stat_add(&st, "TC028C info_set(NULL)", (ret != OPRT_OK), false, ret);
+
     tkl_system_sleep(20U); /* let the output run briefly */
 
     ret = tkl_pwm_stop((TUYA_PWM_NUM_E)ch);
@@ -507,14 +525,14 @@ static OPERATE_RET test_pwm_param(uint32_t ch)
     return (st.fail == 0U) ? OPRT_OK : OPRT_COM_ERROR;
 }
 
-/* GPIO that each PWM channel maps to (GPIO_PWM_MAP_TABLE), for the wiring hint. */
-static const uint8_t s_pwm_ch_gpio[12] = {47, 48, 49, 50, 51, 52, 53, 54, 55, 8, 28, 9};
+/* GPIO that each PWM channel maps to, matching T9 tkl_io_pin_to_func(). */
+static const uint8_t s_pwm_ch_gpio[12] = {18, 24, 32, 34, 36, 19, 8, 9, 25, 33, 35, 37};
 
 /*
- * Route every PWM channel's pad before init (per vendor/gpio_map.h
- * GPIO_PWM_MAP_TABLE). The PWM driver resolves pins via gpio_dev_map_by_func(),
- * but PWM is not in the board's GPIO_DEFAULT_DEV_CONFIG, so pre-route the pads
- * here; TUYA_PWM0..11 are contiguous so (TUYA_PWM0 + ch) selects the channel.
+ * Route every PWM channel's pad before init, using the T9 tkl_io_pin_to_func()
+ * PWM mapping. The PWM driver resolves pins via gpio_dev_map_by_func(), but PWM
+ * is not in the board's GPIO_DEFAULT_DEV_CONFIG, so pre-route the pads here;
+ * TUYA_PWM0..11 are contiguous so (TUYA_PWM0 + ch) selects the channel.
  */
 static void test_pwm_pinmux_setup(void)
 {
@@ -645,7 +663,7 @@ static OPERATE_RET test_pwm_cap_selftest(uint32_t gen_ch, uint32_t cap_ch, uint3
 
 /*
  * Wiring-dependent capture test case. Requires a jumper between gen_ch's output
- * GPIO and cap_ch's input GPIO (default GPIO28 <-> GPIO8). Recorded as:
+ * GPIO and cap_ch's input GPIO (default P35 <-> P33). Recorded as:
  *   PASS  - signal captured and the f / 2f period ratio is correct;
  *   SKIP  - no edges captured (jumper not present);
  *   FAIL  - edges captured but the measured ratio is wrong.
@@ -832,20 +850,20 @@ void cli_pwm_cmd(char *pcWriteBuffer, int xWriteBufferLen, int argc, char **argv
                 fail++;
             }
         }
-        /* Wiring-dependent capture case (default GPIO28<->GPIO8); SKIP if no jumper. */
+        /* Wiring-dependent capture case (default P35<->P33); SKIP if no jumper. */
         if (test_pwm_capture(10U, 9U, 1000U) != OPRT_OK) {
             fail++;
         }
         ret = (fail == 0U) ? OPRT_OK : OPRT_COM_ERROR;
         snprintf(pcWriteBuffer, xWriteBufferLen,
-                 "xpwm full %s (%d), param_channels=%u failed=%u (capture needs GPIO28<->GPIO8 jumper)\r\n",
+                 "xpwm full %s (%d), param_channels=%u failed=%u (capture needs P35<->P33 jumper)\r\n",
                  (ret == OPRT_OK) ? "ok" : "failed",
                  ret,
                  (unsigned int)TUYA_PWM_NUM_MAX,
                  (unsigned int)fail);
     } else if (os_strcmp(cmd, "capcase") == 0) {
-        uint32_t gen_ch = 10U; /* GPIO28 */
-        uint32_t cap_ch = 9U;  /* GPIO8  */
+        uint32_t gen_ch = 10U; /* P35 */
+        uint32_t cap_ch = 9U;  /* P33 */
         uint32_t case_freq = 1000U;
         if (argc >= 3) {
             gen_ch = os_strtoul(argv[2], NULL, 10);
@@ -865,8 +883,8 @@ void cli_pwm_cmd(char *pcWriteBuffer, int xWriteBufferLen, int argc, char **argv
                  (unsigned int)cap_ch,
                  (unsigned int)case_freq);
     } else if (os_strcmp(cmd, "capself") == 0 || os_strcmp(cmd, "cap_selftest") == 0) {
-        uint32_t gen_ch = 10U; /* GPIO28 */
-        uint32_t cap_ch = 9U;  /* GPIO8  */
+        uint32_t gen_ch = 10U; /* P35 */
+        uint32_t cap_ch = 9U;  /* P33 */
         uint32_t self_freq = 1000U;
         if (argc >= 3) {
             gen_ch = os_strtoul(argv[2], NULL, 10);

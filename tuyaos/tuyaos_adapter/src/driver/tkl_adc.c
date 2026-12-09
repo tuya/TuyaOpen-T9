@@ -105,6 +105,10 @@ static void tkl_adc_fill_config(adc_config_t *config, UINT8_T ch_id,
     config->output_buf = adc_buf;
     config->output_buf_len = cfg->conv_cnt;
     config->vol_div = g_channel_id_div[ch_id] ? ADC_VOL_DIV_1 : ADC_VOL_DIV_NONE;
+    /* 1: alternate GADC reference, full scale is 1.2x the nominal one
+     * (up to 3.6V input). bk_adc_data_calculate() compensates the 1.2x
+     * factor, so voltage conversion stays correct. */
+    config->adc_vref_sel = 1;
 }
 
 gpio_id_t tkl_adc_to_pin_func(adc_chan_t adc)
