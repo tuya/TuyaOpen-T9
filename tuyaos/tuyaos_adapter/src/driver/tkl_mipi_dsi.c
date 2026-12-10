@@ -167,14 +167,15 @@ static UINT8_T tkl_mipi_dsi_lane_count_convert(UINT8_T n_lanes)
     }
 }
 
-static bk_pixel_format_t tkl_mipi_dpu_pixel_format_convert(DISPLAY_PIXEL_FORMAT_E format)
+static bk_pixel_format_t tkl_mipi_dpu_pixel_format_convert(TUYA_DISPLAY_PIXEL_FMT_E format)
 {
     switch (format) {
-        case TY_PIXEL_FMT_RGB565:
+        case TUYA_PIXEL_FMT_RGB565:
+        case TUYA_PIXEL_FMT_RGB565_LE:
             return BK_PIXEL_FORMAT_RGB565;
-        case TY_PIXEL_FMT_RGB888:
+        case TUYA_PIXEL_FMT_RGB888:
             return BK_PIXEL_FORMAT_RGB888;
-        case TY_PIXEL_FMT_ARGB8888:
+        case TUYA_PIXEL_FMT_ARGB8888:
             return BK_PIXEL_FORMAT_ARGB8888;
         default:
             return BK_PIXEL_FORMAT_INVALID;

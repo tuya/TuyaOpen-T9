@@ -9,6 +9,12 @@ set(EXTRA_COMPONENTS_DIRS $ENV{ARMINO_PATH}/../../tuyaos/tuyaos_adapter)
 #     list(APPEND EXTRA_COMPONENTS_DIRS $ENV{ARMINO_PATH}/../../tuyaos/tuyaos_adapter/lwip_intf_v2_1)
 # endif()
 
+if(WIN32)
+    set(CMAKE_C_USE_RESPONSE_FILE_FOR_INCLUDES 1)
+    set(CMAKE_CXX_USE_RESPONSE_FILE_FOR_INCLUDES 1)
+    set(CMAKE_NINJA_FORCE_RESPONSE_FILE 1 CACHE INTERNAL "")
+endif()
+
 include($ENV{ARMINO_TOOLS_PATH}/build_tools/cmake/project.cmake)
 project(app)
 

@@ -1655,6 +1655,7 @@ typedef enum {
     TUYA_PIXEL_FMT_RGB888,
     TUYA_PIXEL_FMT_MONOCHROME, /* binary pixel format, 1bit per pixel, 0 is black, 1 is white */
     TUYA_PIXEL_FMT_I2,
+    TUYA_PIXEL_FMT_ARGB8888,
 } TUYA_DISPLAY_PIXEL_FMT_E;
 
 typedef struct {
@@ -1699,7 +1700,7 @@ typedef struct {
     UINT8_T n_lanes;
     UINT16_T width;
     UINT16_T height;
-	DISPLAY_PIXEL_FORMAT_E pixel_fmt;
+	TUYA_DISPLAY_PIXEL_FMT_E pixel_fmt;
     UINT16_T hsync_back_porch;
 	UINT16_T hsync_front_porch;
 	UINT16_T vsync_back_porch;

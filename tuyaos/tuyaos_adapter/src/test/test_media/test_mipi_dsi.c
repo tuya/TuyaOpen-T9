@@ -310,7 +310,7 @@ static void test_mipi_runtime_reset(void)
     s_mipi_display_cfg.power_ctrl.active_level = TUYA_GPIO_LEVEL_HIGH;
 
     s_mipi_input_decompress = FALSE;
-    s_mipi_base_cfg.pixel_fmt = TY_PIXEL_FMT_RGB565;
+    s_mipi_base_cfg.pixel_fmt = TUYA_PIXEL_FMT_RGB565;
 }
 
 static void test_mipi_frame_buffer_init_once(void)
@@ -766,7 +766,7 @@ static OPERATE_RET test_mipi_lcd_ensure_open(const char *panel_name)
 }
 
 static OPERATE_RET test_mipi_lcd_ensure_open_with_config(const char *panel_name,
-                                                         DISPLAY_PIXEL_FORMAT_E display_format,
+                                                         TUYA_DISPLAY_PIXEL_FMT_E display_format,
                                                          BOOL_T decompress)
 {
     test_mipi_runtime_reset();
@@ -799,7 +799,7 @@ static OPERATE_RET test_mipi_lcd_open_gpu(const char *panel_name, BOOL_T decompr
     OPERATE_RET ret;
 
     if (s_mipi_lcd_opened == true &&
-        s_mipi_base_cfg.pixel_fmt == TY_PIXEL_FMT_ARGB8888 &&
+        s_mipi_base_cfg.pixel_fmt == TUYA_PIXEL_FMT_ARGB8888 &&
         s_mipi_input_decompress == decompress) {
         tkl_log_output( "mipi lcd already open in gpu mode\r\n");
         return OPRT_OK;
@@ -812,7 +812,7 @@ static OPERATE_RET test_mipi_lcd_open_gpu(const char *panel_name, BOOL_T decompr
         }
     }
 
-    ret = test_mipi_lcd_ensure_open_with_config(panel_name, TY_PIXEL_FMT_ARGB8888, decompress);
+    ret = test_mipi_lcd_ensure_open_with_config(panel_name, TUYA_PIXEL_FMT_ARGB8888, decompress);
     if (ret != OPRT_OK) {
         return ret;
     }
